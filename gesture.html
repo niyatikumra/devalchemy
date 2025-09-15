@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gesture Lock - Creative Authentication</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-blue: #4f46e5;
+            --primary-purple: #8b5cf6;
+            --neon-blue: #06b6d4;
+            --accent-yellow: #fbbf24;
+            --accent-green: #10b981;
+            --accent-pink: #ec4899;
+            --accent-orange: #f97316;
+            --dark-bg: #1e1b4b;
+            --light-bg: #f8fafc;
+            --text-dark: #1e293b;
+            --text-light: #64748b;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, var(--primary-blue) 0%, var(--primary-purple) 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Floating Background Elements */
+        .floating-gesture {
+            position: absolute;
+            font-size: 2rem;
+            animation: float 10s ease-in-out infinite;
+            z-index: 1;
+            opacity: 0.2;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            25% { transform: translateY(-40px) rotate(15deg); }
+            50% { transform: translateY(-20px) rotate(-15deg); }
+            75% { transform: translateY(-30px) rotate(10deg); }
+        }
+
+        .floating-gesture:nth-child(1) { top: 5%; left: 8%; animation-delay: 0s; }
+        .floating-gesture:nth-child(2) { top: 15%; right: 12%; animation-delay: 2.5s; }
+        .floating-gesture:nth-child(3) { top: 75%; left: 3%; animation-delay: 5s; }
+        .floating-gesture:nth-child(4) { top: 85%; right: 8%; animation-delay: 7.5s; }
+        .floating-gesture:nth-child(5) { top: 35%; left: 88%; animation-delay: 1.5s; }
+        .floating-gesture:nth-child(6) { top: 65%; right: 85%; animation-delay: 4s; }
+
+        /* Main Container */
+        .auth-container {
+            background: white;
+            border-radius: 30px;
+            padding: 3rem 2.5rem;
+            box-shadow: 0 25px 60px rgba(0,0,0,0.2);
+            text-align: center;
+            max-width: 550px;
+            width: 100%;
+            position: relative;
+            z-index: 2;
+            animation: slideInUp 0.8s ease-out;
+        }
+
+        @keyframes slideInUp {
+            from {
+                opacity: 0;
+                transform: translateY(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .auth-title {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: var(--text-dark);
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, var(--primary-blue), var(--primary-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .auth-subtitle {
+            font-size: 1.1rem;
+            color: var(--text-light);
+            margin-bottom: 2.5rem;
+            font-weight: 400;
+        }
+
+        /* Gesture Grid Container */
+        .gesture-container {
+            position: relative;
+            margin: 2rem auto;
+            display: inline-block;
+            padding: 2rem;
+            background: linear-gradient(135deg, rgba(6, 182, 212, 0.05), rgba(139, 92, 246, 0.05));
+            border-radius: 25px;
+            border: 2px solid rgba(6, 182, 212, 0.1);
+            box-shadow: 
+                0 15px 35px rgba(0,0,0,0.1),
+                0 0 30px rgba(6, 182, 212, 0.2),
+                inset 0 1px 0 rgba(255,255,255,0.9);
+        }
+
+        .gesture-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 3rem;
+            width: 240px;
+            height: 240px;
+            position: relative;
+            user-select: none;
+        }
+
+        .gesture-dot {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--neon-blue), var(--primary-blue));
+            box-shadow: 
+                0 8px 20px rgba(6, 182, 212, 0.4),
+                0 0 20px rgba(6, 182, 212, 0.3),
+                inset 0 2px 4px rgba(255,255,255,0.3);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: dotPulse 3s ease-in-out infinite;
+        }
+
+        @keyframes dotPulse {
+            0%, 100% {
+                box-shadow: 
+                    0 8px 20px rgba(6, 182, 212, 0.4),
+                    0 0 20px rgba(6, 182, 212, 0.3),
+                    inset 0 2px 4px rgba(255,255,255,0.3);
+            }
+            50% {
+                box-shadow: 
+                    0 8px 25px rgba(6, 182, 212, 0.6),
+                    0 0 30px rgba(6, 182, 212, 0.5),
+                    inset 0 2px 4px rgba(255,255,255,0.3);
+            }
+        }
+
+        .gesture-dot:hover {
+            transform: scale(1.2);
+            box-shadow: 
+                0 12px 30px rgba(6, 182, 212, 0.6),
+                0 0 40px rgba(6, 182, 212, 0.5),
+                inset 0 2px 4px rgba(255,255,255,0.4);
+        }
+
+        .gesture-dot.active {
+            background: linear-gradient(135deg, var(--accent-yellow), var(--accent-orange));
+            box-shadow: 
+                0 12px 30px rgba(251, 191, 36, 0.6),
+                0 0 40px rgba(251, 191, 36, 0.5),
+                inset 0 2px 4px rgba(255,255,255,0.4);
+            transform: scale(1.3);
+            animation: activeGlow 0.6s ease-out;
+        }
+
+        @keyframes activeGlow {
+            0% { transform: scale(1) rotate(0deg); }
+            50% { transform: scale(1.4) rotate(180deg); }
+            100% { transform: scale(1.3) rotate(360deg); }
+        }
+
+        .gesture-dot.selected {
+            background: linear-gradient(135deg, var(--accent-green), #059669);
+            box-shadow: 
+                0 12px 30px rgba(16, 185, 129, 0.6),
+                0 0 40px rgba(16, 185, 129, 0.5),
+                inset 0 2px 4px rgba(255,255,255,0.4);
+            transform: scale(1.1);
+        }
+
+        /* SVG Line Container */
+        .gesture-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .gesture-line {
+            stroke: url(#lineGradient);
+            stroke-width: 6;
+            fill: none;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            stroke-dasharray: 10, 5;
+            animation: shimmer 2s ease-in-out infinite;
+            filter: drop-shadow(0 0 8px rgba(6, 182, 212, 0.6));
+        }
+
+        @keyframes shimmer {
+            0%, 100% { stroke-dashoffset: 0; opacity: 0.8; }
+            50% { stroke-dashoffset: 15; opacity: 1; }
+        }
+
+        /* Hand Cursor Effect */
+        .hand-cursor {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            pointer-events: none;
+            z-index: 20;
+            font-size: 1.5rem;
+            transform: translate(-50%, -50%);
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+
+        .hand-cursor.active {
+            opacity: 1;
+            animation: handBounce 0.5s ease-out;
+        }
+
+        @keyframes handBounce {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.2); }
+        }
+
+        /* Buttons */
+        .button-group {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-top: 2.5rem;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 0.8rem 2rem;
+            border: none;
+            border-radius: 25px;
+            font-family: 'Poppins', sans-serif;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .btn:hover::before {
+            left: 100%;
+        }
+
+        .btn-clear {
+            background: linear-gradient(135deg, var(--accent-orange), #ff6b6b);
+            color: white;
+            box-shadow: 0 8px 20px rgba(249, 115, 22, 0.3);
+        }
+
+        .btn-clear:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 30px rgba(249, 115, 22, 0.4);
+        }
+
+        .btn-submit {
+            background: linear-gradient(135deg, var(--accent-green), #059669);
+            color: white;
+            box-shadow: 0 8px 20px rgba(16, 185, 129, 0.3);
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 30px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-submit:disabled {
+            background: #d1d5db;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        .btn-back {
+            background: linear-gradient(135deg, var(--primary-blue), var(--primary-purple));
+            color: white;
+            box-shadow: 0 8px 20px rgba(79, 70, 229, 0.3);
+        }
+
+        .btn-back:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 30px rgba(79, 70, 229, 0.4);
+        }
+
+        /* Message Area */
+        .message-area {
+            margin-top: 2rem;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .message {
+            padding: 1rem 1.5rem;
+            border-radius: 15px;
+            font-weight: 500;
+            font-size: 1rem;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .message.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .message.success {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(5, 150, 105, 0.1));
+            color: var(--accent-green);
+            border: 2px solid rgba(16, 185, 129, 0.2);
+        }
+
+        .message.error {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.1), rgba(220, 38, 38, 0.1));
+            color: #dc2626;
+            border: 2px solid rgba(239, 68, 68, 0.2);
+        }
+
+        .message.info {
+            background: linear-gradient(135deg, rgba(6, 182, 212, 0.1), rgba(139, 92, 246, 0.1));
+            color: var(--neon-blue);
+            border: 2px solid rgba(6, 182, 212, 0.2);
+        }
+
+        /* Tutorial Tooltip */
+        .tutorial-tooltip {
+            position: absolute;
+            top: -60px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, var(--primary-purple), var(--primary-blue));
+            color: white;
+            padding: 0.8rem 1.2rem;
+            border-radius: 15px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+            opacity: 0;
+            animation: tooltipFadeIn 0.5s ease-out 1s forwards;
+            z-index: 100;
+        }
+
+        .tutorial-tooltip::after {
+            content: '';
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            border: 8px solid transparent;
+            border-top-color: var(--primary-purple);
+        }
+
+        @keyframes tooltipFadeIn {
+            0% {
+                opacity: 0;
+                transform: translateX(-50%) translateY(-10px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0);
+            }
+        }
+
+        .tutorial-tooltip.hide {
+            animation: tooltipFadeOut 0.3s ease-out forwards;
+        }
+
+        @keyframes tooltipFadeOut {
+            0% {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0);
+            }
+            100% {
+                opacity: 0;
+                transform: translateX(-50%) translateY(-10px);
+            }
+        }
+
+        /* Help Tip */
+        .help-tip {
+            background: rgba(6, 182, 212, 0.1);
+            border: 2px solid rgba(6, 182, 212, 0.2);
+            border-radius: 15px;
+            padding: 1rem;
+            margin-top: 1.5rem;
+            color: var(--neon-blue);
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+
+        .help-tip::before {
+            content: "💡 ";
+            font-size: 1.2rem;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .auth-container {
+                padding: 2rem 1.5rem;
+                margin: 1rem;
+            }
+            
+            .auth-title {
+                font-size: 2rem;
+            }
+            
+            .gesture-grid {
+                width: 200px;
+                height: 200px;
+                gap: 2.5rem;
+            }
+            
+            .gesture-dot {
+                width: 35px;
+                height: 35px;
+            }
+            
+            .button-group {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .btn {
+                width: 200px;
+            }
+        }
+
+        /* Ripple Effect */
+        .ripple {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(6, 182, 212, 0.3);
+            transform: scale(0);
+            animation: rippleEffect 0.6s ease-out;
+            pointer-events: none;
+        }
+
+        @keyframes rippleEffect {
+            0% {
+                transform: scale(0);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(4);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Floating Background Elements -->
+    <div class="floating-gesture">🔒</div>
+    <div class="floating-gesture">✋</div>
+    <div class="floating-gesture">👆</div>
+    <div class="floating-gesture">🎯</div>
+    <div class="floating-gesture">✨</div>
+    <div class="floating-gesture">🌟</div>
+
+    <!-- Main Authentication Container -->
+    <div class="auth-container">
+        <h1 class="auth-title">Gesture Lock 🔒</h1>
+        <p class="auth-subtitle">Draw your secret pattern to unlock</p>
+
+        <!-- Gesture Grid Area -->
+        <div class="gesture-container">
+            <div class="tutorial-tooltip" id="tutorialTooltip">
+                Drag over the dots in your secret pattern
+            </div>
+            
+            <div class="gesture-grid" id="gestureGrid">
+                <!-- SVG for drawing lines -->
+                <svg class="gesture-svg" id="gestureSvg">
+                    <defs>
+                        <linearGradient id="lineGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" style="stop-color:#06b6d4;stop-opacity:1" />
+                            <stop offset="50%" style="stop-color:#8b5cf6;stop-opacity:1" />
+                            <stop offset="100%" style="stop-color:#fbbf24;stop-opacity:1" />
+                        </linearGradient>
+                    </defs>
+                    <polyline class="gesture-line" id="gestureLine" points=""></polyline>
+                </svg>
+                
+                <!-- Hand cursor effect -->
+                <div class="hand-cursor" id="handCursor">👆</div>
+                
+                <!-- 3x3 Grid of dots -->
+                <div class="gesture-dot" data-index="0"></div>
+                <div class="gesture-dot" data-index="1"></div>
+                <div class="gesture-dot" data-index="2"></div>
+                <div class="gesture-dot" data-index="3"></div>
+                <div class="gesture-dot" data-index="4"></div>
+                <div class="gesture-dot" data-index="5"></div>
+                <div class="gesture-dot" data-index="6"></div>
+                <div class="gesture-dot" data-index="7"></div>
+                <div class="gesture-dot" data-index="8"></div>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="button-group">
+            <button id="clearBtn" class="btn btn-clear">Clear</button>
+            <button id="submitBtn" class="btn btn-submit" disabled>Submit</button>
+            <a href="index.html" class="btn btn-back">Back to Home</a>
+        </div>
+
+        <!-- Message Area -->
+        <div class="message-area">
+            <div id="messageBox" class="message"></div>
+        </div>
+
+        <!-- Help Tip -->
+        <div class="help-tip">
+            Connect at least 3 dots to create your gesture pattern. Try to remember the exact sequence!
+        </div>
+    </div>
+
+    <script>
+        // DOM elements
+        const gestureGrid = document.getElementById('gestureGrid');
+        const gestureSvg = document.getElementById('gestureSvg');
+        const gestureLine = document.getElementById('gestureLine');
+        const handCursor = document.getElementById('handCursor');
+        const clearBtn = document.getElementById('clearBtn');
+        const submitBtn = document.getElementById('submitBtn');
+        const messageBox = document.getElementById('messageBox');
+        const tutorialTooltip = document.getElementById('tutorialTooltip');
+        const dots = document.querySelectorAll('.gesture-dot');
+
+        // State variables
+        let isDrawing = false;
+        let selectedDots = [];
+        let currentPath = [];
+        let hasStarted = false;
+
+        // Get dot positions for line drawing
+        function getDotPosition(dotIndex) {
+            const dot = dots[dotIndex];
+            const rect = dot.getBoundingClientRect();
+            const containerRect = gestureGrid.getBoundingClientRect();
+            
+            return {
+                x: rect.left - containerRect.left + rect.width / 2,
+                y: rect.top - containerRect.top + rect.height / 2
+            };
+        }
+
+        // Update SVG line
+        function updateLine() {
+            if (currentPath.length < 2) {
+                gestureLine.setAttribute('points', '');
+                return;
+            }
+            
+            const points = currentPath.map(point => `${point.x},${point.y}`).join(' ');
+            gestureLine.setAttribute('points', points);
+        }
+
+        // Create ripple effect
+        function createRipple(element, event) {
+            const rect = element.getBoundingClientRect();
+            const ripple = document.createElement('div');
+            ripple.classList.add('ripple');
+            
+            const size = Math.max(rect.width, rect.height);
+            ripple.style.width = ripple.style.height = size + 'px';
+            ripple.style.left = (event.clientX - rect.left - size / 2) + 'px';
+            ripple.style.top = (event.clientY - rect.top - size / 2) + 'px';
+            
+            element.appendChild(ripple);
+            
+            setTimeout(() => {
+                ripple.remove();
+            }, 600);
+        }
+
+        // Handle dot selection
+        function selectDot(dotIndex, event) {
+            if (selectedDots.includes(dotIndex)) return;
+            
+            const dot = dots[dotIndex];
+            selectedDots.push(dotIndex);
+            dot.classList.add('selected');
+            
+            // Create ripple effect
+            createRipple(dot, event);
+            
+            // Add position to path
+            const position = getDotPosition(dotIndex);
+            currentPath.push(position);
+            updateLine();
+            
+            // Enable submit button if we have at least 3 dots
+            if (selectedDots.length >= 3) {
+                submitBtn.disabled = false;
+            }
+            
+            // Hide tutorial tooltip on first interaction
+            if (!hasStarted) {
+                hasStarted = true;
+                tutorialTooltip.classList.add('hide');
+                setTimeout(() => {
+                    tutorialTooltip.style.display = 'none';
+                }, 300);
+            }
+        }
+
+        // Mouse events
+        gestureGrid.addEventListener('mousedown', (e) => {
+            if (e.target.classList.contains('gesture-dot')) {
+                isDrawing = true;
+                const dotIndex = parseInt(e.target.dataset.index);
+                selectDot(dotIndex, e);
+                handCursor.classList.add('active');
+                updateHandCursor(e);
+            }
+        });
+
+        gestureGrid.addEventListener('mousemove', (e) => {
+            updateHandCursor(e);
+            
+            if (isDrawing) {
+                // Check if we're over a new dot
+                const element = document.elementFromPoint(e.clientX, e.clientY);
+                if (element && element.classList.contains('gesture-dot')) {
+                    const dotIndex = parseInt(element.dataset.index);
+                    if (!selectedDots.includes(dotIndex)) {
+                        selectDot(dotIndex, e);
+                    }
+                }
+                
+                // Update line to follow cursor
+                const rect = gestureGrid.getBoundingClientRect();
+                const currentPos = {
+                    x: e.clientX - rect.left,
+                    y: e.clientY - rect.top
+                };
+                
+                if (currentPath.length > 0) {
+                    const tempPath = [...currentPath, currentPos];
+                    const points = tempPath.map(point => `${point.x},${point.y}`).join(' ');
+                    gestureLine.setAttribute('points', points);
+                }
+            }
+        });
+
+        document.addEventListener('mouseup', () => {
+            if (isDrawing) {
+                isDrawing = false;
+                handCursor.classList.remove('active');
+                updateLine(); // Remove cursor following
+            }
+        });
+
+        // Touch events for mobile
+        gestureGrid.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            const touch = e.touches[0];
+            const element = document.elementFromPoint(touch.clientX, touch.clientY);
+            if (element && element.classList.contains('gesture-dot')) {
+                isDrawing = true;
+                const dotIndex = parseInt(element.dataset.index);
+                selectDot(dotIndex, touch);
+                handCursor.classList.add('active');
+                updateHandCursor(touch);
+            }
+        });
+
+        gestureGrid.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            const touch = e.touches[0];
+            updateHandCursor(touch);
+            
+            if (isDrawing) {
+                const element = document.elementFromPoint(touch.clientX, touch.clientY);
+                if (element && element.classList.contains('gesture-dot')) {
+                    const dotIndex = parseInt(element.dataset.index);
+                    if (!selectedDots.includes(dotIndex)) {
+                        selectDot(dotIndex, touch);
+                    }
+                }
+                
+                // Update line to follow touch
+                const rect = gestureGrid.getBoundingClientRect();
+                const currentPos = {
+                    x: touch.clientX - rect.left,
+                    y: touch.clientY - rect.top
+                };
+                
+                if (currentPath.length > 0) {
+                    const tempPath = [...currentPath, currentPos];
+                    const points = tempPath.map(point => `${point.x},${point.y}`).join(' ');
+                    gestureLine.setAttribute('points', points);
+                }
+            }
+        });
+
+        gestureGrid.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            if (isDrawing) {
+                isDrawing = false;
+                handCursor.classList.remove('active');
+                updateLine();
+            }
+        });
+
+        // Update hand cursor position
+        function updateHandCursor(event) {
+            const rect = gestureGrid.getBoundingClientRect();
+            const x = (event.clientX || event.touches?.[0]?.clientX) - rect.left;
+            const y = (event.clientY || event.touches?.[0]?.clientY) - rect.top;
+            
+            handCursor.style.left = x + 'px';
+            handCursor.style.top = y + 'px';
+        }
+
+        // Clear button
+        clearBtn.addEventListener('click', () => {
+            // Reset all state
+            selectedDots = [];
+            currentPath = [];
+            isDrawing = false;
+            submitBtn.disabled = true;
+            
+            // Reset visual state
+            dots.forEach(dot => {
+                dot.classList.remove('selected', 'active');
+            });
+            gestureLine.setAttribute('points', '');
+            handCursor.classList.remove('active');
+            
+            showMessage('Pattern cleared! Draw a new gesture.', 'info');
+            
+            // Add clear animation
+            clearBtn.style.transform = 'scale(0.9)';
+            setTimeout(() => {
+                clearBtn.style.transform = '';
+            }, 150);
+        });
+
+        // Submit button
+        submitBtn.addEventListener('click', () => {
+            if (selectedDots.length < 3) {
+                showMessage('Please connect at least 3 dots!', 'error');
+                return;
+            }
+
+            // Add submit animation
+            submitBtn.style.transform = 'scale(0.9)';
+            setTimeout(() => {
+                submitBtn.style.transform = '';
+            }, 150);
+
+            // Simulate authentication process
+            showMessage('Analyzing gesture pattern...', 'info');
+            
+            setTimeout(() => {
+                // Simulate random success/failure for demo
+                const isSuccess = Math.random() > 0.25; // 75% success rate
+                
+                if (isSuccess) {
+                    showMessage('✅ Pattern recognized! Welcome back!', 'success');
+                    createSuccessAnimation();
+                    
+                    // Simulate redirect after success
+                    setTimeout(() => {
+                        showMessage('Redirecting to dashboard...', 'info');
+                    }, 2000);
+                } else {
+                    showMessage('⚠️ Try again — pattern didn\'t match.', 'error');
+                    // Auto-clear after failed attempt
+                    setTimeout(() => {
+                        clearBtn.click();
+                    }, 2000);
+                }
+            }, 1500);
+        });
+
+        // Show message function
+        function showMessage(text, type) {
+            messageBox.textContent = text;
+            messageBox.className = `message ${type} show`;
+            
+            // Auto-hide after 4 seconds
+            setTimeout(() => {
+                messageBox.classList.remove('show');
+            }, 4000);
+        }
+
+        // Success animation
+        function createSuccessAnimation() {
+            // Animate all dots with success colors
+            dots.forEach((dot, index) => {
+                setTimeout(() => {
+                    dot.style.background = 'linear-gradient(135deg, #10b981, #059669)';
+                    dot.style.boxShadow = '0 12px 30px rgba(16, 185, 129, 0.6), 0 0 40px rgba(16, 185, 129, 0.5)';
+                    dot.style.transform = 'scale(1.2)';
+                    
+                    // Create sparkles
+                    createSparkle(dot);
+                }, index * 100);
+            });
+            
+            // Reset dots after animation
+            setTimeout(() => {
+                dots.forEach(dot => {
+                    dot.style.background = '';
+                    dot.style.boxShadow = '';
+                    dot.style.transform = '';
+                });
+            }, 2000);
+        }
+
+        // Create sparkle effect
+        function createSparkle(element) {
+            const sparkle = document.createElement('div');
+            sparkle.innerHTML = '✨';
+            sparkle.style.position = 'absolute';
+            sparkle.style.pointerEvents = 'none';
+            sparkle.style.fontSize = '1.5rem';
+            sparkle.style.zIndex = '1000';
+            sparkle.style.animation = 'sparkleFloat 2s ease-out forwards';
+            
+            const rect = element.getBoundingClientRect();
+            const containerRect = gestureGrid.getBoundingClientRect();
+            sparkle.style.left = (rect.left - containerRect.left + rect.width / 2) + 'px';
+            sparkle.style.top = (rect.top - containerRect.top + rect.height / 2) + 'px';
+            
+            gestureGrid.appendChild(sparkle);
+            
+            setTimeout(() => {
+                if (sparkle.parentNode) {
+                    sparkle.parentNode.removeChild(sparkle);
+                }
+            }, 2000);
+        }
+
+        // Add sparkle animation CSS
+        const sparkleCSS = `
+            @keyframes sparkleFloat {
+                0% {
+                    opacity: 0;
+                    transform: scale(0) translateY(0) rotate(0deg);
+                }
+                50% {
+                    opacity: 1;
+                    transform: scale(1) translateY(-30px) rotate(180deg);
+                }
+                100% {
+                    opacity: 0;
+                    transform: scale(0) translateY(-60px) rotate(360deg);
+                }
+            }
+        `;
+        
+        const styleSheet = document.createElement('style');
+        styleSheet.textContent = sparkleCSS;
+        document.head.appendChild(styleSheet);
+
+        // Add hover effects to dots
+        dots.forEach(dot => {
+            dot.addEventListener('mouseenter', () => {
+                if (!dot.classList.contains('selected')) {
+                    dot.classList.add('active');
+                }
+            });
+            
+            dot.addEventListener('mouseleave', () => {
+                if (!dot.classList.contains('selected')) {
+                    dot.classList.remove('active');
+                }
+            });
+        });
+
+        // Hide tutorial tooltip after 5 seconds if no interaction
+        setTimeout(() => {
+            if (!hasStarted && tutorialTooltip.style.display !== 'none') {
+                tutorialTooltip.classList.add('hide');
+                setTimeout(() => {
+                    tutorialTooltip.style.display = 'none';
+                }, 300);
+            }
+        }, 5000);
+
+        // Add floating animation to background elements
+        window.addEventListener('scroll', () => {
+            const scrolled = window.pageYOffset;
+            const parallaxElements = document.querySelectorAll('.floating-gesture');
+            
+            parallaxElements.forEach((element, index) => {
+                const speed = 0.2 + (index * 0.05);
+                element.style.transform = `translateY(${scrolled * speed}px) rotate(${scrolled * 0.02}deg)`;
+            });
+        });
+    </script>
+</body>
+</html>

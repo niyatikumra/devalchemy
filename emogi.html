@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🔑 Emoji Authentication</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin: 0;
+    }
+    .auth-container {
+      background: white;
+      padding: 2rem;
+      border-radius: 15px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+      width: 400px;
+      max-width: 95%;
+      text-align: center;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.8rem;
+    }
+    .subtitle {
+      color: #555;
+      margin-bottom: 1rem;
+      font-size: 0.9rem;
+    }
+    .mode-indicator {
+      margin-bottom: 0.5rem;
+      font-weight: bold;
+      color: #444;
+    }
+    .emoji-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      margin: 1rem 0;
+    }
+    .emoji-btn {
+      font-size: 1.5rem;
+      padding: 0.4rem;
+      cursor: pointer;
+      border: 2px solid transparent;
+      border-radius: 8px;
+      background: #f5f5f5;
+      transition: all 0.2s ease;
+    }
+    .emoji-btn:hover {
+      background: #eee;
+      border-color: #667eea;
+      transform: scale(1.1);
+    }
+    .password-preview {
+      min-height: 40px;
+      border: 2px dashed #ccc;
+      border-radius: 8px;
+      margin-bottom: 0.5rem;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      padding: 0.5rem;
+      background: #fafafa;
+    }
+    .password-preview.has-emojis {
+      border-style: solid;
+      border-color: #667eea;
+    }
+    .preview-emoji {
+      font-size: 1.5rem;
+      margin: 0 4px;
+    }
+    .counter {
+      font-size: 0.85rem;
+      color: #666;
+      margin-bottom: 1rem;
+    }
+    .button-group {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+    .btn {
+      padding: 0.5rem 1rem;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: background 0.2s ease;
+    }
+    .btn-primary {
+      background: #667eea;
+      color: white;
+    }
+    .btn-primary:disabled {
+      background: #bbb;
+      cursor: not-allowed;
+    }
+    .btn-secondary {
+      background: #ddd;
+    }
+    .btn-danger {
+      background: #e74c3c;
+      color: white;
+    }
+    .btn:hover:not(:disabled) {
+      opacity: 0.9;
+    }
+    .message {
+      margin-top: 1rem;
+      padding: 0.5rem;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      animation: fadeIn 0.3s ease;
+    }
+    .message.success {
+      background: #d4edda;
+      color: #155724;
+    }
+    .message.error {
+      background: #f8d7da;
+      color: #721c24;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <div class="auth-container">
+    <div class="mode-indicator" id="modeIndicator">Register Mode</div>
+    <h1>🔑 Emoji Auth</h1>
+    <p class="subtitle" id="subtitle">Create your unique emoji password</p>
+    
+    <div class="password-preview" id="passwordPreview">
+      <div class="placeholder-text">Click emojis to build your password...</div>
+    </div>
+    <div class="counter" id="counter">0 emojis selected (minimum 3 required)</div>
+    
+    <div class="emoji-grid">
+      <button class="emoji-btn" data-emoji="🔥">🔥</button>
+      <button class="emoji-btn" data-emoji="🍕">🍕</button>
+      <button class="emoji-btn" data-emoji="🐱">🐱</button>
+      <button class="emoji-btn" data-emoji="🌙">🌙</button>
+      <button class="emoji-btn" data-emoji="🎵">🎵</button>
+      <button class="emoji-btn" data-emoji="⚡">⚡</button>
+      <button class="emoji-btn" data-emoji="🌸">🌸</button>
+      <button class="emoji-btn" data-emoji="🎮">🎮</button>
+      <button class="emoji-btn" data-emoji="🍀">🍀</button>
+      <button class="emoji-btn" data-emoji="🦄">🦄</button>
+      <button class="emoji-btn" data-emoji="🌟">🌟</button>
+      <button class="emoji-btn" data-emoji="🎨">🎨</button>
+      <button class="emoji-btn" data-emoji="🚀">🚀</button>
+      <button class="emoji-btn" data-emoji="🎯">🎯</button>
+      <button class="emoji-btn" data-emoji="🏆">🏆</button>
+      <button class="emoji-btn" data-emoji="💎">💎</button>
+      <button class="emoji-btn" data-emoji="🌈">🌈</button>
+      <button class="emoji-btn" data-emoji="🎭">🎭</button>
+    </div>
+    
+    <div class="button-group">
+      <button class="btn btn-primary" id="actionBtn">Save Emoji Password</button>
+      <button class="btn btn-secondary" id="clearBtn">Clear</button>
+      <button class="btn btn-danger" id="resetBtn" style="display:none;">Reset</button>
+    </div>
+    
+    <div id="message"></div>
+  </div>
+
+  <script>
+    class EmojiAuth {
+      constructor() {
+        this.currentSequence = [];
+        this.savedPassword = this.getSavedPassword();
+        this.isLoginMode = !!this.savedPassword;
+        
+        this.initializeElements();
+        this.bindEvents();
+        this.updateUI();
+      }
+      
+      initializeElements() {
+        this.passwordPreview = document.getElementById('passwordPreview');
+        this.counter = document.getElementById('counter');
+        this.actionBtn = document.getElementById('actionBtn');
+        this.clearBtn = document.getElementById('clearBtn');
+        this.resetBtn = document.getElementById('resetBtn');
+        this.messageDiv = document.getElementById('message');
+        this.modeIndicator = document.getElementById('modeIndicator');
+        this.subtitle = document.getElementById('subtitle');
+        this.emojiButtons = document.querySelectorAll('.emoji-btn');
+      }
+      
+      bindEvents() {
+        this.emojiButtons.forEach(btn => {
+          btn.addEventListener('click', () => {
+            this.addEmoji(btn.dataset.emoji);
+          });
+        });
+        
+        this.actionBtn.addEventListener('click', () => {
+          if (this.isLoginMode) {
+            this.login();
+          } else {
+            this.register();
+          }
+        });
+        
+        this.clearBtn.addEventListener('click', () => this.clearSequence());
+        this.resetBtn.addEventListener('click', () => this.reset());
+      }
+      
+      addEmoji(emoji) {
+        this.currentSequence.push(emoji);
+        this.updatePreview();
+        this.updateCounter();
+        this.clearMessage();
+      }
+      
+      clearSequence() {
+        this.currentSequence = [];
+        this.updatePreview();
+        this.updateCounter();
+        this.clearMessage();
+      }
+      
+      updatePreview() {
+        if (this.currentSequence.length === 0) {
+          this.passwordPreview.innerHTML = '<div class="placeholder-text">Click emojis to build your password...</div>';
+          this.passwordPreview.classList.remove('has-emojis');
+        } else {
+          this.passwordPreview.innerHTML = this.currentSequence.map(e => `<span class="preview-emoji">${e}</span>`).join('');
+          this.passwordPreview.classList.add('has-emojis');
+        }
+      }
+      
+      updateCounter() {
+        const count = this.currentSequence.length;
+        const minRequired = 3;
+        this.counter.textContent = count < minRequired
+          ? `${count} emojis selected (minimum ${minRequired} required)`
+          : `${count} emojis selected ✓`;
+        this.actionBtn.disabled = count < minRequired;
+      }
+      
+      updateUI() {
+        if (this.isLoginMode) {
+          this.modeIndicator.textContent = 'Login Mode';
+          this.subtitle.textContent = 'Enter your emoji password to login';
+          this.actionBtn.textContent = 'Login';
+          this.resetBtn.style.display = 'inline-block';
+        } else {
+          this.modeIndicator.textContent = 'Register Mode';
+          this.subtitle.textContent = 'Create your unique emoji password';
+          this.actionBtn.textContent = 'Save Emoji Password';
+          this.resetBtn.style.display = 'none';
+        }
+        this.updateCounter();
+      }
+      
+      register() {
+        this.savePassword(this.currentSequence);
+        this.savedPassword = [...this.currentSequence];
+        this.showMessage('✅ Emoji password saved! Use it to login.', 'success');
+        setTimeout(() => {
+          this.isLoginMode = true;
+          this.clearSequence();
+          this.updateUI();
+        }, 1500);
+      }
+      
+      login() {
+        if (this.arraysEqual(this.currentSequence, this.savedPassword)) {
+          this.showMessage('🎉 Login Successful! Welcome back!', 'success');
+        } else {
+          this.showMessage('❌ Incorrect password! Try again.', 'error');
+          this.clearSequence();
+        }
+      }
+      
+      arraysEqual(a, b) {
+        return a && b && a.length === b.length && a.every((val, i) => val === b[i]);
+      }
+      
+      savePassword(seq) {
+        localStorage.setItem('emojiPassword', JSON.stringify(seq));
+      }
+      getSavedPassword() {
+        const saved = localStorage.getItem('emojiPassword');
+        return saved ? JSON.parse(saved) : null;
+      }
+      reset() {
+        localStorage.removeItem('emojiPassword');
+        this.savedPassword = null;
+        this.isLoginMode = false;
+        this.clearSequence();
+        this.updateUI();
+        this.showMessage('🔄 Password reset. Register again!', 'success');
+      }
+      showMessage(text, type) {
+        this.messageDiv.innerHTML = `<div class="message ${type}">${text}</div>`;
+      }
+      clearMessage() { this.messageDiv.innerHTML = ''; }
+    }
+    document.addEventListener('DOMContentLoaded', () => new EmojiAuth());
+  </script>
+</body>
+</html>

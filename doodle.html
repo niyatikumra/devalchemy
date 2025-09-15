@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Doodle Authentication - Creative Login</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* (kept your original styles with minor adjustments for new buttons) */
+:root{
+  --primary-blue:#4f46e5; --primary-purple:#8b5cf6; --accent-green:#10b981;
+  --accent-orange:#f97316; --text-light:#64748b; --text-dark:#1e293b;
+}
+*{box-sizing:border-box}
+body{
+  font-family:'Poppins',sans-serif;
+  background:linear-gradient(135deg,var(--primary-blue),var(--primary-purple));
+  min-height:100vh; display:flex; align-items:center; justify-content:center; padding:2rem;
+}
+.auth-container{
+  background:white; border-radius:24px; padding:2.5rem; width:520px; max-width:96%;
+  box-shadow:0 20px 60px rgba(0,0,0,0.2); text-align:center; position:relative;
+}
+.auth-title{ font-size:1.75rem; font-weight:800; background:linear-gradient(135deg,var(--primary-blue),var(--primary-purple));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent; margin-bottom:6px;
+}
+.auth-subtitle{ color:var(--text-light); margin-bottom:1.25rem; }
+.canvas-container{ display:inline-block; position:relative; }
+.doodle-canvas{ width:300px; height:300px; border-radius:14px; background:#fff; cursor:crosshair;
+  box-shadow: 0 15px 35px rgba(0,0,0,0.1), 0 0 0 1px rgba(139,92,246,0.06), inset 0 1px 0 rgba(255,255,255,0.9);
+}
+.canvas-hint{ position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); color:var(--text-light); pointer-events:none;}
+.button-group{ margin-top:1rem; display:flex; gap:0.6rem; justify-content:center; flex-wrap:wrap;}
+.btn{ padding:0.7rem 1.2rem; border-radius:18px; border:none; font-weight:700; cursor:pointer;}
+.btn-clear{ background:linear-gradient(135deg,var(--accent-orange),#ff6b6b); color:white; }
+.btn-save{ background:linear-gradient(135deg,var(--accent-green),#059669); color:white; }
+.btn-login{ background:linear-gradient(135deg,#334155,#0f172a); color:white; }
+.btn-reset{ background:#ef4444; color:white; }
+.btn-back{ background:linear-gradient(135deg,var(--primary-blue),var(--primary-purple)); color:white; text-decoration:none; display:inline-block; padding:0.7rem 1rem; border-radius:18px; }
+.message-area{ margin-top:1rem; min-height:48px; display:flex; align-items:center; justify-content:center;}
+.message{ padding:0.6rem 1rem; border-radius:12px; display:inline-block; font-weight:600; opacity:0; transform:translateY(6px); transition:all .25s;}
+.message.show{ opacity:1; transform:translateY(0); }
+.message.success{ background:linear-gradient(135deg,rgba(16,185,129,0.08),rgba(5,150,105,0.06)); color:var(--accent-green); border:1px solid rgba(16,185,129,0.12);}
+.message.error{ background:linear-gradient(135deg,rgba(239,68,68,0.06),rgba(220,38,38,0.04)); color:#dc2626; border:1px solid rgba(239,68,68,0.08);}
+.preview-label{ margin-top:1rem; color:var(--text-light); font-size:0.85rem; }
+.preview-canvas{ margin-top:0.5rem; border-radius:10px; background:#f8fafc; border:1px solid rgba(139,92,246,0.08); }
+.small-note{ margin-top:0.6rem; color:var(--text-light); font-size:0.9rem; }
+
+/* responsive */
+@media (max-width:560px){
+  .doodle-canvas{ width:250px; height:250px; }
+  .auth-container{ padding:1.5rem; width:92%; }
+}
+</style>
+</head>
+<body>
+  <div class="auth-container">
+    <div class="auth-title">Doodle Authentication ✏️</div>
+    <div class="auth-subtitle">Draw your secret pattern to register or log in</div>
+
+    <div class="canvas-container">
+      <canvas id="doodleCanvas" class="doodle-canvas" width="300" height="300"></canvas>
+      <div id="canvasHint" class="canvas-hint">Start drawing your pattern...</div>
+    </div>
+
+    <div class="button-group" style="margin-top:1.2rem;">
+      <button id="clearBtn" class="btn btn-clear">Clear</button>
+      <button id="saveBtn" class="btn btn-save" disabled>Save Doodle (Register)</button>
+      <button id="loginBtn" class="btn btn-login" style="display:none;" disabled>Login with Doodle</button>
+      <button id="resetBtn" class="btn btn-reset" style="display:none;">Reset (Delete Saved)</button>
+      <a href="index.html" class="btn-back" style="margin-left:0.6rem;">Back to Home</a>
+    </div>
+
+    <div class="message-area">
+      <div id="messageBox" class="message"></div>
+    </div>
+
+    <div class="preview-label">Last saved pattern preview:</div>
+    <canvas id="previewCanvas" class="preview-canvas" width="80" height="80"></canvas>
+    <div class="small-note">Tip: draw consistent speed/size to improve matching accuracy.</div>
+  </div>
+
+<script>
+/* Doodle Auth (save & verify) using downsampled 28x28 grayscale comparison.
+   - Saves savedPixels (array of 28*28 grayscale values 0..255) to localStorage as 'doodleSaved'.
+   - On verify, compute current downsampled array and compute average absolute difference.
+   - If avgDiff < threshold -> success. Threshold is adjustable.
+*/
+
+// Elements
+const canvas = document.getElementById('doodleCanvas');
+const ctx = canvas.getContext('2d');
+const previewCanvas = document.getElementById('previewCanvas');
+const previewCtx = previewCanvas.getContext('2d');
+const canvasHint = document.getElementById('canvasHint');
+const clearBtn = document.getElementById('clearBtn');
+const saveBtn = document.getElementById('saveBtn');
+const loginBtn = document.getElementById('loginBtn');
+const resetBtn = document.getElementById('resetBtn');
+const messageBox = document.getElementById('messageBox');
+
+// Drawing state
+let isDrawing = false;
+let hasDrawn = false; // whether user has drawn something since last clear
+let currentStroke = [];
+let strokes = []; // array of strokes (optional)
+const DOWN_SIZE = 28; // downsample size
+const THRESHOLD = 38; // tuneable threshold: lower = stricter
+
+// Initialize canvas white background
+function fillCanvasWhite() {
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+}
+fillCanvasWhite();
+
+// Style for stroke
+ctx.lineCap = 'round';
+ctx.lineJoin = 'round';
+ctx.lineWidth = 8;
+const gradient = ctx.createLinearGradient(0,0,canvas.width,canvas.height);
+gradient.addColorStop(0,'#8b5cf6'); gradient.addColorStop(0.5,'#4f46e5'); gradient.addColorStop(1,'#ec4899');
+ctx.strokeStyle = gradient;
+
+// Utility: show message
+function showMessage(text, type='info') {
+  messageBox.textContent = text;
+  messageBox.className = 'message ' + (type === 'success' ? 'success' : (type === 'error' ? 'error' : ''));
+  messageBox.classList.add('show');
+  // auto-hide after 3.5s
+  setTimeout(()=> messageBox.classList.remove('show'), 3500);
+}
+
+// Pointer events (works for mouse + touch)
+function getPos(e){
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: e.clientX - rect.left,
+    y: e.clientY - rect.top
+  };
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  isDrawing = true;
+  hasDrawn = true;
+  canvasHint.classList.add('hidden');
+  currentStroke = [];
+  const p = getPos(e);
+  currentStroke.push(p);
+  ctx.beginPath();
+  ctx.moveTo(p.x, p.y);
+  saveBtn.disabled = false;
+  loginBtn.disabled = false;
+});
+
+canvas.addEventListener('pointermove', (e) => {
+  if (!isDrawing) return;
+  const p = getPos(e);
+  currentStroke.push(p);
+  ctx.lineTo(p.x, p.y);
+  ctx.stroke();
+});
+
+function endStroke(){
+  if (!isDrawing) return;
+  isDrawing = false;
+  strokes.push([...currentStroke]);
+  currentStroke = [];
+}
+
+canvas.addEventListener('pointerup', endStroke);
+canvas.addEventListener('pointercancel', endStroke);
+canvas.addEventListener('pointerleave', endStroke);
+
+// Clear canvas (local)
+function clearCanvasLocal(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  fillCanvasWhite();
+  strokes = [];
+  currentStroke = [];
+  hasDrawn = false;
+  saveBtn.disabled = true;
+  loginBtn.disabled = true;
+  canvasHint.classList.remove('hidden');
+  showMessage('Canvas cleared. Draw again to save or login.', 'info');
+}
+
+// Downsample to size x size grayscale array (0..255)
+function getDownsampleArray(size=DOWN_SIZE){
+  const off = document.createElement('canvas');
+  off.width = size; off.height = size;
+  const octx = off.getContext('2d');
+  // fill white so background is white
+  octx.fillStyle = '#ffffff';
+  octx.fillRect(0,0,size,size);
+  // draw the main canvas scaled down
+  octx.drawImage(canvas, 0, 0, size, size);
+  const img = octx.getImageData(0,0,size,size).data;
+  const arr = new Uint8ClampedArray(size*size);
+  let ai = 0;
+  for (let i=0;i<img.length;i+=4){
+    const r = img[i], g = img[i+1], b = img[i+2];
+    // luminance
+    const lum = Math.round(0.299*r + 0.587*g + 0.114*b);
+    arr[ai++] = lum;
+  }
+  return Array.from(arr);
+}
+
+// Save doodle: store downsample array in localStorage
+function saveDoodle(){
+  if (!hasDrawn) { showMessage('Draw something before saving!', 'error'); return; }
+  const arr = getDownsampleArray(DOWN_SIZE);
+  localStorage.setItem('doodleSaved', JSON.stringify(arr));
+  drawPreviewFromArray(arr);
+  showMessage('✅ Doodle saved! Next time use the same doodle to login.', 'success');
+  saveBtn.style.display = 'none';
+  loginBtn.style.display = 'inline-block';
+  resetBtn.style.display = 'inline-block';
+  // after save: clear main canvas so they can attempt login fresh if they like
+  setTimeout(()=> clearCanvasLocal(), 900);
+}
+
+// Draw preview canvas from saved grayscale array
+function drawPreviewFromArray(arr, size=DOWN_SIZE){
+  if (!arr) {
+    // clear preview
+    previewCtx.clearRect(0,0,previewCanvas.width, previewCanvas.height);
+    return;
+  }
+  const off = document.createElement('canvas');
+  off.width = size; off.height = size;
+  const octx = off.getContext('2d');
+  const id = octx.createImageData(size, size);
+  for (let i=0;i<arr.length;i++){
+    const v = arr[i]; // 0..255
+    id.data[i*4 + 0] = v;
+    id.data[i*4 + 1] = v;
+    id.data[i*4 + 2] = v;
+    id.data[i*4 + 3] = 255;
+  }
+  octx.putImageData(id, 0, 0);
+  // scale up to preview canvas (keep aspect ratio)
+  previewCtx.clearRect(0,0,previewCanvas.width, previewCanvas.height);
+  previewCtx.imageSmoothingEnabled = false;
+  previewCtx.drawImage(off, 0, 0, previewCanvas.width, previewCanvas.height);
+}
+
+// Compute average absolute difference between two arrays
+function averageAbsDiff(a,b){
+  if (!a || !b || a.length !== b.length) return Infinity;
+  let sum = 0;
+  for (let i=0;i<a.length;i++){
+    sum += Math.abs(a[i] - b[i]);
+  }
+  return sum / a.length;
+}
+
+// Verify doodle: compare current downsample with saved
+function verifyDoodle(){
+  const saved = localStorage.getItem('doodleSaved');
+  if (!saved){ showMessage('No saved doodle found. Please register first.', 'error'); return; }
+  if (!hasDrawn){ showMessage('Draw the doodle to verify!', 'error'); return; }
+
+  const savedArr = JSON.parse(saved);
+  const curArr = getDownsampleArray(DOWN_SIZE);
+  const avg = averageAbsDiff(savedArr, curArr);
+
+  // debug: console.log('avg diff', avg);
+  if (avg <= THRESHOLD){
+    showMessage('🎉 Doodle recognized! Login successful.', 'success');
+    // draw saved to preview (optional)
+    drawPreviewFromArray(savedArr);
+    // optionally redirect here (simulate)
+    // setTimeout(()=> window.location.href = 'dashboard.html', 1200);
+  } else {
+    showMessage(`❌ Doodle not recognized (diff ${Math.round(avg)}). Try again.`, 'error');
+    // clear canvas for next attempt
+    setTimeout(()=> clearCanvasLocal(), 1200);
+  }
+}
+
+// Reset saved doodle
+function resetSaved(){
+  localStorage.removeItem('doodleSaved');
+  drawPreviewFromArray(null);
+  showMessage('🔄 Saved doodle removed. You may register a new one.', 'info');
+  // switch to register mode
+  saveBtn.style.display = 'inline-block';
+  loginBtn.style.display = 'none';
+  resetBtn.style.display = 'none';
+  clearCanvasLocal();
+}
+
+// Initialize UI based on saved presence
+function initUI(){
+  const saved = localStorage.getItem('doodleSaved');
+  if (saved){
+    // Show login mode
+    saveBtn.style.display = 'none';
+    loginBtn.style.display = 'inline-block';
+    resetBtn.style.display = 'inline-block';
+    loginBtn.disabled = true; // until user draws
+    drawPreviewFromArray(JSON.parse(saved));
+  } else {
+    // Register mode
+    saveBtn.style.display = 'inline-block';
+    loginBtn.style.display = 'none';
+    resetBtn.style.display = 'none';
+    saveBtn.disabled = true;
+  }
+}
+initUI();
+
+// Button events
+clearBtn.addEventListener('click', clearCanvasLocal);
+saveBtn.addEventListener('click', saveDoodle);
+loginBtn.addEventListener('click', verifyDoodle);
+resetBtn.addEventListener('click', () => {
+  if (!confirm('Delete saved doodle? This will require registering again.')) return;
+  resetSaved();
+});
+
+// Draw preview if saved on load
+const savedOnLoad = localStorage.getItem('doodleSaved');
+if (savedOnLoad) drawPreviewFromArray(JSON.parse(savedOnLoad));
+
+// ensure canvas is cleared white on first load
+fillCanvasWhite();
+
+</script>
+</body>
+</html>
